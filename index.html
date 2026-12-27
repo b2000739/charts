@@ -27,6 +27,17 @@ h2{font-size:17px;margin:0}.sub{color:#a9bfd0;font-size:12px;margin:2px 0 0}
 #t{position:fixed;pointer-events:none;background:#fff;color:#1b2733;border-radius:6px;padding:7px 10px;box-shadow:0 4px 16px #0006;white-space:pre;display:none;z-index:9}
 #e{padding:24px;color:#a9bfd0}
 @media(max-width:640px){body{overflow:auto}#g{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none}.plot{flex:none;height:210px}.val{font-size:10px}.x{font-size:10px}}
+
+.deb{display:block!important;overflow:auto;padding:0 14px 12px!important}
+.deb table{border-collapse:separate;border-spacing:2px;width:100%;font-variant-numeric:tabular-nums}
+.deb th{position:sticky;top:42px;background:#0c2a42;color:#a9bfd0;font-weight:400;font-size:11px;padding:3px 2px;z-index:2;white-space:nowrap}
+.deb td{height:21px;text-align:center;white-space:nowrap;border-radius:3px}
+.deb .n{position:sticky;left:0;background:#0c2a42;text-align:left;padding-right:10px;z-index:1}.deb th.n{z-index:3}
+.deb .h td{text-align:left;font-weight:700;padding-top:9px}
+.deb .c{min-width:32px;background:#143650}.deb .s2{background:#6fae4e;color:#0c1f10}.deb .s3{background:#e8735a;color:#2a0b05;font-weight:700}.deb .s1{background:#e0b93f;color:#2b2100}
+.deb .m{text-align:right;padding:0 7px}.deb .red{color:#ff9c87;font-weight:700}
+.top{position:sticky;top:0;left:0;background:#0c2a42;height:42px;display:flex;align-items:center;gap:18px;z-index:4}
+.top button{background:#234359;color:#f2f7fb;border:0;border-radius:5px;padding:6px 11px;font:inherit;cursor:pointer}.top button[aria-pressed=true]{background:#f2f7fb;color:#0c2a42}
 </style></head><body><div id="g"></div><div id="t"></div>
 <script>
 // Рисует графики из данных в адресе после "#". Данные на сервер не уходят и нигде не хранятся.
@@ -48,10 +59,22 @@ function cols(c,stack){
   hover(o,stack?x+'\n'+D.c.map(function(n,j){return c.v[i][j]?n[0]+': '+rub(c.v[i][j])+'\n':''}).join('')+'Всего: '+rub(tot[i]):x+': '+tot[i])});
 }
 function share(c){var s=head(c),r=el(s,'div','rows');c.v.forEach(function(v){var o=el(r,'div','row'),a=el(o,'div'),p=v[1]/v[2]*100;el(a,'span','',v[0]);el(a,'b','',Math.floor(p+.5)+'% · '+v[1]+' из '+v[2]);var f=el(el(o,'span','track'),'i');f.style.width=p+'%';f.style.background=(D.c.filter(function(n){return n[0]==v[0]})[0]||[0,'#a9bfd0'])[1]})}
+var only=false;
+function grid(){
+ g.className='deb';var sd=0,sw=0;D.r.forEach(function(r){sd+=r[2];sw+=r[3]});
+ var p=el(g,'div','top');el(p,'h2','','Долги');el(p,'span','',"прошлые недели: "+rub(sd));el(p,'span','',"ждём за последнюю: "+rub(sw));
+ var b=el(p,'button','','Только неоплаченные');b.setAttribute('aria-pressed',only);b.onclick=function(){only=!only;draw()};
+ var t=el(g,'table'),h=el(el(t,'thead'),'tr');el(h,'th','n','Семья');el(h,'th','','Долг');el(h,'th','','Ждём');D.w.forEach(function(w){el(h,'th','',w)});
+ var y=el(t,'tbody');D.t.forEach(function(n,i){var R=D.r.filter(function(r){return r[1]==i&&(!only||r[2]||r[3])});if(!R.length)return;
+  var q=el(el(y,'tr','h'),'td','',n+' · '+R.length);q.colSpan=3+D.w.length;
+  R.forEach(function(r){var o=el(y,'tr');el(o,'td','n',r[0]);el(o,'td','m'+(r[2]?' red':''),r[2]?rub(r[2]):'');el(o,'td','m',r[3]?rub(r[3]):'');
+   r[4].split(',').forEach(function(c,j){var a=c==''?[0,'']:c=='?'?[1,'']:[c[0]=='+'?2:3,c.slice(1)],e=el(o,'td','c s'+a[0],a[0]==1?'?':String(a[1]).replace('.',','));
+    if(a[0])hover(e,r[0]+' · неделя с '+D.w[j]+'\n'+(a[0]==1?'отчёта ещё нет':String(a[1]).replace('.',',')+' ч · '+(a[0]==2?'оплачено':'не оплачено')))})})})}
 function draw(){
- g.textContent='';
+ g.textContent='';g.className='';tip.style.display='none';
  try{var h=location.hash.slice(1).split(/[?&]/)[0];if(!h){el(g,'p','','').id='e';return}
   h=h.replace(/-/g,'+').replace(/_/g,'/');D=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h),function(c){return c.charCodeAt(0)})));
+  if(D.k=='grid'){grid();return}
   cols(D.a,true);share(D.b);cols(D.d,true);cols(D.e,false);
   var l=el(g,'div');l.id='l';D.c.forEach(function(n){var s=el(l,'span');el(s,'i').style.background=n[1];s.appendChild(document.createTextNode(n[0]))});
  }catch(x){g.textContent='';el(g,'p','','Не удалось прочитать данные из ссылки').id='e'}
