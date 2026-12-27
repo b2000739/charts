@@ -11,7 +11,7 @@
 body{background:#0c2a42;color:#f2f7fb;font:13px/1.3 "PT Sans","Segoe UI",system-ui,sans-serif;overflow:hidden}
 #g{height:100%;padding:14px 22px 10px;display:grid;grid-template-columns:minmax(0,2.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px 40px}
 .side{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}.side section{flex:1}.side .sh{flex:none}
-#n{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;border-bottom:1px solid #234359;padding-bottom:10px}
+#n{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 30px;border-bottom:1px solid #234359;padding-bottom:10px}
 #n div{min-width:0}#n span,#n small{display:block;color:#a9bfd0;font-size:12px}#n b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
 section{display:flex;flex-direction:column;min-width:0;min-height:0}
 h2{font-size:17px;margin:0}.sub{color:#a9bfd0;font-size:12px;margin:2px 0 0}
@@ -32,7 +32,7 @@ h2{font-size:17px;margin:0}.sub{color:#a9bfd0;font-size:12px;margin:2px 0 0}
 /* телефон: класс ph ставит скрипт. В amoCRM плитка на телефоне остаётся шириной ~900 и ужимается, поэтому там ещё и zoom */
 .ph #g{display:flex;flex-direction:column;gap:22px;padding:14px;height:auto}.ph body{overflow:auto}
 .ph .plot{flex:none;height:190px;margin-left:26px}.ph .nogrid{margin-left:0}.ph .val,.ph .x{font-size:11px}
-.ph #n{grid-template-columns:1fr 1fr;gap:12px 14px;border:0;padding:0}.ph #n div:last-child{grid-column:1/-1}.ph #l{padding:0;flex-wrap:wrap;gap:6px 16px}
+.ph #n{grid-template-columns:1fr 1fr;gap:12px 14px;border:0;padding:0}.ph #n div:last-child:nth-child(odd){grid-column:1/-1}.ph #l{padding:0;flex-wrap:wrap;gap:6px 16px}
 .ph .pick{min-height:18px;color:#f2f7fb;margin:4px 0 0}.pick{display:none}.ph .pick{display:block}
 .ph.tile body{overflow:hidden}.ph.tile #g{height:100%;padding:8px 10px;gap:6px}.ph.tile section{flex:1}.ph.tile .plot{flex:1;height:auto;margin-top:18px;margin-bottom:18px}
 .ph.tile h2{font-size:14px}.ph.tile .sub{display:none}.ph.tile .rows{padding:4px 0 0;gap:2px}.ph.tile .row div{margin:0;font-size:12.5px}.ph.tile .track{height:5px}.ph.tile #n{flex:1;align-content:center;gap:10px}.ph.tile .pick{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -60,7 +60,7 @@ function size(){var c=matchMedia('(pointer:coarse)').matches,m=Math.min(screen.w
  H.className=PH?(TILE?'ph tile':'ph'):'';H.style.zoom=TILE?innerWidth/340:''}
 function el(p,tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
 function num(v){return v.toFixed(1).replace('.',',')}
-function rub(v){return String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,' ')+' ₽'}
+function rub(v){return String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+'\u00a0₽'}
 function hover(e,txt){e.onmousemove=function(m){tip.textContent=txt;tip.style.display='block';tip.style.left=Math.max(4,Math.min(m.clientX+14,innerWidth-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,Math.min(m.clientY+14,innerHeight-tip.offsetHeight-6))+'px'};e.onmouseleave=function(){tip.style.display='none'}}
 function step(m){var p=Math.pow(10,Math.floor(Math.log10(m/5))),r=m/5/p;return p*(r<=1?1:r<=2?2:r<=5?5:10)}
 function head(c,to){var s=el(to||g,'section');el(s,'h2','',c.t);el(s,'p','sub',c.s);return s}
@@ -85,15 +85,22 @@ var all=false;
 function list(){
  g.className='deb';var sd=0,sw=0;D.r.forEach(function(r){sd+=r[2];sw+=r[3]});
  var q=el(g,'div','sum');[['Долг за прошлые недели',sd],['Ждём за последнюю',sw]].forEach(function(x){var o=el(q,'div');el(o,'span','',x[0]);el(o,'b','',rub(x[1]))});
- var p=el(g,'div','tabs');[['Не оплатили',false],['Все',true]].forEach(function(t){var b=el(p,'button','',t[0]);b.setAttribute('aria-pressed',all==t[1]);b.onclick=function(){all=t[1];draw()}});if(TILE)wide(p);
+ var p=el(g,'div','tabs');[['Не оплатили',false],['Все',true]].forEach(function(t){var b=el(p,'button','',t[0]);b.setAttribute('aria-pressed',!gone&&all==t[1]);b.onclick=function(){gone=false;all=t[1];draw()}});
+ if(D.p){var z=el(p,'button','','Пропали '+D.p.length);z.setAttribute('aria-pressed',gone);z.onclick=function(){gone=true;draw()}}if(TILE)wide(p);if(gone){goneList(g);return}
  var u=el(g,'ul','list');D.r.filter(function(r){return all||r[2]||r[3]}).sort(function(a,b){return b[2]-a[2]||b[3]-a[3]}).forEach(function(r){var o=el(u,'li');el(o,'span','',r[0]);
   el(o,'b',r[2]?'red':'',r[2]?rub(r[2]):r[3]?rub(r[3]):'✓');el(o,'small','',D.t[r[1]]+(r[2]&&r[3]?' · ещё ждём '+rub(r[3]):r[2]?' · долг':r[3]?' · за последнюю неделю':''));
   var z=el(o,'span','sq');r[4].split(',').slice(-6).forEach(function(c){el(z,'i','s'+(c==''?0:c=='?'?1:c[0]=='+'?2:3))})})}
+var gone=false;
+function goneList(to){var P=D.p||[],u=el(to,'ul','list');u.style.maxWidth='620px';
+ [['Пропали, 2 недели и больше',function(x){return x[2]>1}],['Пропустили одну неделю',function(x){return x[2]==1}]].forEach(function(q){var L=P.filter(q[1]);if(!L.length)return;var h=el(u,'li');h.style.border=0;el(h,'b','',q[0]).style.textAlign='left';
+  L.forEach(function(x){var o=el(u,'li');el(o,'span','',x[0]);el(o,'b',x[2]>1?'red':'',x[2]>1?'нет '+x[2]+' нед.':'');el(o,'small','',D.t[x[1]]+' · были на неделе с '+x[3]+(x[4]?' · должны '+rub(x[4]):''))})});
+ if(!P.length)el(u,'li','','Все на месте');if(D.b&&D.b.length)el(to,'p','sub','Перерыв, эту неделю пропуском не считаю. '+D.b.join('; '))}
 var only=false;
 function grid(){
  g.className='deb';var sd=0,sw=0;D.r.forEach(function(r){sd+=r[2];sw+=r[3]});
  var p=el(g,'div','top');el(p,'h2','','Долги');el(p,'span','',"прошлые недели: "+rub(sd));el(p,'span','',"ждём за последнюю: "+rub(sw));
  var b=el(p,'button','','Только неоплаченные');b.setAttribute('aria-pressed',only);b.onclick=function(){only=!only;draw()};
+ if(D.p){var z=el(p,'button','','Кто пропал: '+D.p.length);z.setAttribute('aria-pressed',gone);z.onclick=function(){gone=!gone;draw()}}if(gone){goneList(g);return}
  var t=el(g,'table'),h=el(el(t,'thead'),'tr');el(h,'th','n','Семья');el(h,'th','','Долг');el(h,'th','','Ждём');D.w.forEach(function(w){el(h,'th','',w)});
  var y=el(t,'tbody');D.t.forEach(function(n,i){var R=D.r.filter(function(r){return r[1]==i&&(!only||r[2]||r[3])});if(!R.length)return;
   var q=el(el(y,'tr','h'),'td','',n+' · '+R.length);q.colSpan=3+D.w.length;
